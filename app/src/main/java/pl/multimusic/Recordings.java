@@ -22,7 +22,8 @@ final class Recordings {
     static boolean same(Item a, Item b) {
         if (a.kind() != b.kind()) return false;
         if (a.provider().equals(b.provider()) && a.id().equals(b.id())) return true;
-        if (a.kind() != Kind.TRACK) return false;
+        if (a.kind() != Kind.TRACK || DeezerCatalog.ID.equals(a.provider())
+                || DeezerCatalog.ID.equals(b.provider())) return false;
         String at = normalized(PRESENTATION.matcher(a.title()).replaceFirst(""));
         String bt = normalized(PRESENTATION.matcher(b.title()).replaceFirst(""));
         boolean aVariant = VARIANT.matcher(at).find();

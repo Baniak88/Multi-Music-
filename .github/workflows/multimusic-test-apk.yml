@@ -3,7 +3,7 @@ name: Multi Music signed test APK
 on:
   push:
     branches: [feature/opendeezer-integration]
-    paths: ['.github/workflows/multimusic-test-apk.yml', 'downloads/Multi-Music-1.4-debug.apk']
+    paths: ['.github/workflows/multimusic-test-apk.yml', 'downloads/Multi-Music-1.5-debug.apk']
 
 permissions:
   contents: read
@@ -14,9 +14,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Verify locally built APK
-        run: echo '029a46a6dceca7365684f0ff81aca5183e78805854905f47de4f62c451b7ad8e  downloads/Multi-Music-1.4-debug.apk' | sha256sum -c -
+        run: echo '492fb54acef367f0e89678ed68fe732af71320d3429c36559c23d355dd6f9ff0  downloads/Multi-Music-1.5-debug.apk' | sha256sum -c -
       - uses: actions/upload-artifact@v4
         with:
-          name: Multi-Music-1.4-debug
-          path: downloads/Multi-Music-1.4-debug.apk
+          name: Multi-Music-1.5-debug
+          path: downloads/Multi-Music-1.5-debug.apk
           if-no-files-found: error

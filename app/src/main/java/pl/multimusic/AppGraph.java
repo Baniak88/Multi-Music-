@@ -15,7 +15,7 @@ final class AppGraph {
     private AppGraph(Context context) {
         NewPipeProvider.initialize(http);
         List<MusicProvider> providers = List.of(new NewPipeProvider(false),
-            new InnerTubeProvider(http), new NewPipeProvider(true), new AudiusProvider(http));
+            new InnerTubeProvider(http), new NewPipeProvider(true), new AudiusProvider(http), new DeezerCatalog(http));
         library = new Library(context, providers);
         sources = new SourceManager(providers);
     }

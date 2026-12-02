@@ -1,26 +1,13 @@
 package pl.multimusic;
 
-import okhttp3.HttpUrl;
 import okhttp3.OkHttpClient;
 import okhttp3.Request;
 import org.json.JSONObject;
 import java.io.IOException;
 import java.net.SocketTimeoutException;
 
-final class DeezerLinks {
-    private static final HttpUrl HOME = HttpUrl.get("https://www.deezer.com/");
-
-    private DeezerLinks() {}
-
-    static HttpUrl search(String query) {
-        String trimmed = query.strip();
-        if (trimmed.isEmpty()) return HOME;
-        return HOME.newBuilder().addPathSegment("search").addPathSegment(trimmed).build();
-    }
-
-    static HttpUrl recording(MusicProvider.Item item) {
-        return search(item.artist().isBlank() ? item.title() : item.title() + " " + item.artist());
-    }
+final class DeezerDiagnostics {
+    private DeezerDiagnostics() {}
     static String checkCatalog(OkHttpClient client) {
         var request = new Request.Builder().url("https://api.deezer.com/search?limit=1&q=Daft%20Punk").build();
         try (var response = client.newCall(request).execute()) {

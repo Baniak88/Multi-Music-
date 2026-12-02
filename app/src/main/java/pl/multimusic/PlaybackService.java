@@ -235,8 +235,8 @@ public final class PlaybackService extends MediaLibraryService {
         var ignored = Set.copyOf(excluded);
         var priorities = graph.library.enabled();
         var quality = graph.library.quality();
-        boolean discover = !expanded && !priorities.isEmpty();
         Item target = queue.get(index).get(0);
+        boolean discover = !expanded && !priorities.isEmpty() && !DeezerCatalog.ID.equals(target.provider());
         pending = resolver.submit(() -> {
             List<Item> found = options;
             try {
@@ -260,9 +260,13 @@ public final class PlaybackService extends MediaLibraryService {
                     expanded |= !updated.equals(options);
                     alternatives = updated;
                     active = selected.item();
-                    MediaItem media = metadata(active, "playing", false).buildUpon()
-                        .setUri(selected.stream().url()).setMimeType(selected.stream().mimeType()).build();
-                    player.setMediaItem(media, resumeAt);
+                    var media = metadata(active, "playing", false).buildUpon()
+                        .setUri(selected.stream().url()).setMimeType(selected.stream().mimeType());
+                    boolean preview = DeezerCatalog.ID.equals(active.provider());
+                    long limit = DeezerCatalog.PREVIEW_SECONDS * 1_000L;
+                    if (preview) media.setClippingConfiguration(
+                        new MediaItem.ClippingConfiguration.Builder().setEndPositionMs(limit).build());
+                    player.setMediaItem(media.build(), preview ? Math.min(resumeAt, limit - 1) : resumeAt);
                     player.prepare();
                     player.play();
                     publish("Buforowanie…");
@@ -292,7 +296,9 @@ public final class PlaybackService extends MediaLibraryService {
     }
 
     private MediaItem metadata(Item item, String mediaId, boolean browsable) {
-        var fields = new MediaMetadata.Builder().setTitle(item.title()).setArtist(item.artist())
+        String title = DeezerCatalog.ID.equals(item.provider()) && item.kind() == Kind.TRACK
+            ? item.title() + " · próbka Deezer" : item.title();
+        var fields = new MediaMetadata.Builder().setTitle(title).setArtist(item.artist())
             .setIsBrowsable(browsable).setIsPlayable(!browsable)
             .setMediaType(browsable ? MediaMetadata.MEDIA_TYPE_PLAYLIST : MediaMetadata.MEDIA_TYPE_MUSIC);
         if (item.artwork().startsWith("https://")) fields.setArtworkUri(Uri.parse(item.artwork()));

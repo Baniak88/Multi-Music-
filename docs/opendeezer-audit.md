@@ -47,3 +47,13 @@ Scenariusze Free i Premium nie są potwierdzonymi wynikami testów. Środowisko 
 | Testy Androida na urządzeniu | Logowanie, odtwarzanie w tle, Bluetooth i zachowanie UI nie zostały zweryfikowane w tym przebiegu. |
 
 Multi Music skompilowano z AGP 9.5.0, Gradle 9.8.2, Kotlin 2.4.21 i Android SDK 37.0. Odtwarzacz korzysta z Media3 1.11.1. Gałąź diagnostyczna nie dodaje zależności NDK ani Go Mobile. Workflow służy do publikacji zweryfikowanego lokalnego APK i nie wymaga przekazywania klucza podpisywania do GitHuba.
+
+## Wersja 1.5 — Deezer we wspólnej wyszukiwarce
+
+`DeezerCatalog` przenosi mapowanie publicznych tras wyszukiwarki z OpenDeezer na istniejący interfejs `MusicProvider`. Wybierz **Wszystkie źródła** lub **Deezer** i wyszukaj utwory, albumy, wykonawców lub playlisty. Wyniki i zawartość kolekcji otwierają się wewnątrz Multi Music. [Kod katalogu OpenDeezer](https://github.com/Cycl0o0/OpenDeezer/blob/430293932be8a89ddbb8485890511da86ed35ba2/internal/deezer/client.go#L606)
+
+Multi Music odtwarza w Media3 wyłącznie adresy z pola `preview` zwróconego przez publiczne API, do 30 sekund. Próbki trafiają do wspólnej kolejki i biblioteki jako osobne pozycje, bez zastępowania pełnych utworów. Nawigacja Deezer nie otwiera zewnętrznych aplikacji. Dostęp do konta, uprawnienia Free i Premium oraz pełne strumienie pozostają poza zakresem tej wersji.
+
+Testy jednostkowe korzystają z lokalnych odpowiedzi JSON i sprawdzają mapowanie wyników, trasy kolekcji, rozdzielenie próbek od pełnych utworów oraz akceptowanie wyłącznie podglądu z domeny CDN Deezer. Próba połączenia z publicznym API w Cloud zakończyła się odmową tunelu przez proxy (`CONNECT 403`). Odpowiedź serwera Deezer i odtwarzanie próbek na telefonie pozostają niepotwierdzone.
+
+Kompilacja 1.5, lint i 11 testów jednostkowych zakończyły się powodzeniem. APK zachowuje certyfikat podpisujący 1.4.

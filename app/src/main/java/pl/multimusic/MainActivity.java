@@ -402,10 +402,6 @@ public final class MainActivity extends Activity {
             () -> chooseSearchProvider(field));
         source.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
         body.addView(source);
-        TextView deezerSearch = action("Wyszukaj w Deezerze ↗",
-            () -> openDeezer(DeezerLinks.search(field.getText().toString())));
-        deezerSearch.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
-        body.addView(deezerSearch);
         for (int i = 0; i < categories.size(); i++) {
             if (kind != categories.get(i)) continue;
             View selected = filters.getChildAt(i);
@@ -422,7 +418,8 @@ public final class MainActivity extends Activity {
             if (category == Kind.TRACK) showTracks(groups, null);
             else for (List<Item> group : groups) {
                 Item item = group.get(0);
-                row(body, item, item.provider(), () -> openCollection(item), () -> openPage(item));
+                row(body, item, item.provider(), () -> openCollection(item),
+                    item.page().isBlank() ? null : () -> openPage(item));
             }
         }
     }
@@ -504,6 +501,7 @@ public final class MainActivity extends Activity {
             Item item = group.get(0);
             String detail = item.artist() + (item.seconds() > 0 ? "  ·  " + clock(item.seconds() * 1000) : "");
             detail = (detail.isBlank() ? "" : detail + "  ·  ") + item.provider();
+            if (DeezerCatalog.ID.equals(item.provider())) detail += " · próbka, jeśli dostępna";
             if (group.size() > 1) detail += "  +" + (group.size() - 1);
             row(body, item, detail, () -> launch(tracks, index), () -> trackMenu(group, playlist));
         }
@@ -522,21 +520,24 @@ public final class MainActivity extends Activity {
         addWeighted(row, labels);
         row.setFocusable(true);
         row.setOnClickListener(v -> select.run());
-        TextView more = action("⋮", menu);
-        more.setContentDescription("Opcje " + item.title());
-        row.addView(more);
+        if (menu != null) {
+            TextView more = action("⋮", menu);
+            more.setContentDescription("Opcje " + item.title());
+            row.addView(more);
+        }
         appendCard(parent, row, 0, 6);
     }
 
     private void trackMenu(List<Item> group, String playlist) {
-        List<String> actions = new ArrayList<>(List.of("Dodaj do playlisty", "Otwórz stronę dostawcy", "Wyszukaj w Deezerze"));
+        List<String> actions = new ArrayList<>(List.of("Dodaj do playlisty"));
+        boolean hasPage = !group.get(0).page().isBlank();
+        if (hasPage) actions.add("Otwórz stronę dostawcy");
         if (playlist != null) actions.add("Usuń z playlisty");
         new AlertDialog.Builder(this, R.style.PlayerDialog).setTitle(group.get(0).title())
             .setItems(actions.toArray(new String[0]), (dialog, which) -> {
                 if (which == 0) addToPlaylist(group);
-                if (which == 1) openPage(group.get(0));
-                if (which == 2) openDeezer(DeezerLinks.recording(group.get(0)));
-                if (which == 3) { graph.library.removeTrack(playlist, group); render(); }
+                else if (which == 1 && hasPage) openPage(group.get(0));
+                else if (playlist != null) { graph.library.removeTrack(playlist, group); render(); }
             }).show();
     }
 
@@ -551,15 +552,6 @@ public final class MainActivity extends Activity {
                     if (graph.library.create(name)) graph.library.add(name, group);
                     else Toast.makeText(this, "Podaj unikalną nazwę", Toast.LENGTH_SHORT).show();
                 })).show();
-    }
-
-    private void openDeezer(okhttp3.HttpUrl link) {
-        try {
-            startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(link.toString())));
-        } catch (android.content.ActivityNotFoundException unavailable) {
-            Toast.makeText(this, "Do otwarcia Deezera potrzebna jest aplikacja Deezer lub przeglądarka.",
-                Toast.LENGTH_LONG).show();
-        }
     }
 
     private void openPage(Item item) {
@@ -685,8 +677,7 @@ public final class MainActivity extends Activity {
             healthRows.put(id, health);
             card.addView(health);
         }
-        note("Deezer otwiera się w osobnej aplikacji lub przeglądarce. Dostępność muzyki zależy od konta Deezer.");
-        body.addView(action("Otwórz Deezer ↗", () -> openDeezer(DeezerLinks.search(""))));
+        note("Deezer · publiczny katalog i dostępne próbki do 30 sekund.");
         LinearLayout diagnostics = vertical();
         pad(diagnostics, 14, 8);
         diagnostics.setBackground(surface(0xbd2d2638, 15));
@@ -700,7 +691,7 @@ public final class MainActivity extends Activity {
             view.setEnabled(false);
             status.setText("Sprawdzanie publicznego katalogu…");
             tasks.submit(() -> {
-                String result = DeezerLinks.checkCatalog(graph.http);
+                String result = DeezerDiagnostics.checkCatalog(graph.http);
                 handler.post(() -> {
                     if (isDestroyed() || !status.isAttachedToWindow()) return;
                     status.setText(result);
@@ -941,7 +932,8 @@ public final class MainActivity extends Activity {
         if (miniPlayer != null) {
             miniPlayer.setVisibility(item == null ? View.GONE : View.VISIBLE);
             if (item != null) {
-                if (!TextUtils.equals(mini.getText(), item.title())) mini.setText(item.title());
+                String label = DeezerCatalog.ID.equals(item.provider()) ? item.title() + " · próbka Deezer" : item.title();
+                if (!TextUtils.equals(mini.getText(), label)) mini.setText(label);
                 loadImage(miniArt, item.artwork());
                 miniToggle.setText(playing ? "Ⅱ" : "▶");
                 miniToggle.setContentDescription(playing ? "Wstrzymaj" : "Odtwórz");
@@ -949,7 +941,8 @@ public final class MainActivity extends Activity {
         }
         if (playTitle == null) return;
         playTitle.setText(item == null ? "Wybierz utwór" : item.title());
-        playArtist.setText(item == null ? "" : item.artist());
+        playArtist.setText(item == null ? "" : DeezerCatalog.ID.equals(item.provider())
+            ? item.artist() + " · próbka Deezer" : item.artist());
         String status = state.status().isBlank() ? state.source() : state.status();
         if (!TextUtils.equals(playbackStatus.getText(), status)) playbackStatus.setText(status);
         queueCount.setText(state.queue().isEmpty() ? "Pusta kolejka"
@@ -1005,8 +998,11 @@ public final class MainActivity extends Activity {
                 title.setMaxLines(2);
                 title.setEllipsize(TextUtils.TruncateAt.END);
                 labels.addView(title);
-                if (!queued.artist().isBlank()) {
-                    TextView artist = text(queued.artist(), 13, SECONDARY);
+                String detail = DeezerCatalog.ID.equals(queued.provider())
+                    ? (queued.artist().isBlank() ? "" : queued.artist() + " · ") + "próbka Deezer"
+                    : queued.artist();
+                if (!detail.isBlank()) {
+                    TextView artist = text(detail, 13, SECONDARY);
                     artist.setSingleLine();
                     artist.setEllipsize(TextUtils.TruncateAt.END);
                     labels.addView(artist);
