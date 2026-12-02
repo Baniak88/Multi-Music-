@@ -34,3 +34,16 @@ Multi Music jest GPL-3.0-or-later, a OpenDeezer AGPL-3.0. Sekcja 13 obu licencji
 5. W Multi Music sprawdź playlistę, filtrowanie źródeł, zmianę pozycji kolejki i sterowanie w tle na dotychczasowych dostawcach. Ręczny test wymaga urządzenia oraz dostępnej sieci.
 
 Scenariusze Free i Premium nie są potwierdzonymi wynikami testów. Środowisko nie ma konta testowego. Raport wykonania kompilacji i testów znajduje się poniżej.
+
+## Wyniki z 2 grudnia 2026
+
+| Test | Wynik |
+|---|---|
+| Multi Music | `assembleDebug testDebugUnitTest lintDebug` zakończone powodzeniem. 11 testów lokalnych przeszło, w tym diagnostyka odpowiedzi Deezer. Lint zgłosił 0 błędów i 14 ostrzeżeń. |
+| Podpis APK | `apksigner` potwierdził ten sam certyfikat SHA-256 co w APK 1.3. |
+| OpenDeezer | 7 testów lokalnych SDK i parserów przeszło. Wyszukiwanie użyło serwera testowego i sprawdziło sukces, częściową niedostępność i pełną niedostępność. |
+| Audius i SoundCloud przez NewPipe | Testy sieciowe przeszły. Wyszukiwanie zwróciło nagrania, a publiczne strumienie dało się odczytać. |
+| YouTube przez NewPipe, InnerTubeX, publiczny katalog Deezer | Proxy środowiska odmówiło zestawienia tunelu HTTPS z kodem CONNECT 403. Testy obu adapterów YouTube zakończyły się błędem. Proxy nie pozwoliło ocenić dostępności publicznego katalogu Deezer na urządzeniu użytkownika. |
+| Testy Androida na urządzeniu | Logowanie, odtwarzanie w tle, Bluetooth i zachowanie UI nie zostały zweryfikowane w tym przebiegu. |
+
+Multi Music skompilowano z AGP 9.5.0, Gradle 9.8.2, Kotlin 2.4.21 i Android SDK 37.0. Odtwarzacz korzysta z Media3 1.11.1. Gałąź diagnostyczna nie dodaje zależności NDK ani Go Mobile. Workflow służy do publikacji zweryfikowanego lokalnego APK i nie wymaga przekazywania klucza podpisywania do GitHuba.
