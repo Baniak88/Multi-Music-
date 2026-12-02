@@ -398,6 +398,10 @@ public final class MainActivity extends Activity {
         }
         filterScroll.addView(filters);
         appendCard(body, filterScroll, 0, 6);
+        TextView source = action(searchProvider == null ? "Wszystkie źródła ▾" : searchProvider + " ▾",
+            () -> chooseSearchProvider(field));
+        source.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
+        body.addView(source);
         TextView deezerSearch = action("Wyszukaj w Deezerze ↗",
             () -> openDeezer(DeezerLinks.search(field.getText().toString())));
         deezerSearch.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
@@ -423,6 +427,23 @@ public final class MainActivity extends Activity {
         }
     }
 
+    private String searchProvider;
+
+    private void chooseSearchProvider(EditText input) {
+        var providers = graph.library.priorities();
+        var names = new ArrayList<String>();
+        names.add("Wszystkie źródła");
+        names.addAll(providers);
+        int selected = searchProvider == null ? 0 : providers.indexOf(searchProvider) + 1;
+        new AlertDialog.Builder(this, R.style.PlayerDialog).setTitle("Źródło wyszukiwania")
+            .setSingleChoiceItems(names.toArray(new String[0]), selected, (dialog, index) -> {
+                dialog.dismiss();
+                searchProvider = index == 0 ? null : providers.get(index - 1);
+                query = input.getText().toString().trim();
+                runSearch();
+            }).setNegativeButton("Anuluj", null).show();
+    }
+
     private void runSearch() {
         if (runningSearch != null) runningSearch.cancel(true);
         long generation = ++searchGeneration;
@@ -436,7 +457,9 @@ public final class MainActivity extends Activity {
         render();
         String submitted = query;
         Kind category = kind;
-        var sources = graph.library.enabled();
+        var enabled = graph.library.enabled();
+        var sources = searchProvider == null ? enabled
+            : enabled.stream().filter(searchProvider::equals).collect(java.util.stream.Collectors.toList());
         runningSearch = tasks.submit(() -> {
             try {
                 var found = graph.sources.search(submitted, category == null ? List.of(Kind.values()) : List.of(category), sources);
@@ -480,7 +503,8 @@ public final class MainActivity extends Activity {
             List<Item> group = tracks.get(i);
             Item item = group.get(0);
             String detail = item.artist() + (item.seconds() > 0 ? "  ·  " + clock(item.seconds() * 1000) : "");
-            if (group.size() > 1) detail += "  ·  " + group.size() + " źródła";
+            detail = (detail.isBlank() ? "" : detail + "  ·  ") + item.provider();
+            if (group.size() > 1) detail += "  +" + (group.size() - 1);
             row(body, item, detail, () -> launch(tracks, index), () -> trackMenu(group, playlist));
         }
     }
@@ -663,6 +687,30 @@ public final class MainActivity extends Activity {
         }
         note("Deezer otwiera się w osobnej aplikacji lub przeglądarce. Dostępność muzyki zależy od konta Deezer.");
         body.addView(action("Otwórz Deezer ↗", () -> openDeezer(DeezerLinks.search(""))));
+        LinearLayout diagnostics = vertical();
+        pad(diagnostics, 14, 8);
+        diagnostics.setBackground(surface(0xbd2d2638, 15));
+        TextView status = text("Dostęp do katalogu nie został sprawdzony.", 13, SECONDARY);
+        status.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        TextView test = text("Sprawdź dostęp do katalogu Deezer", 14, ACCENT);
+        test.setGravity(Gravity.CENTER);
+        test.setMinHeight(dp(48));
+        test.setFocusable(true);
+        test.setOnClickListener(view -> {
+            view.setEnabled(false);
+            status.setText("Sprawdzanie publicznego katalogu…");
+            tasks.submit(() -> {
+                String result = DeezerLinks.checkCatalog(graph.http);
+                handler.post(() -> {
+                    if (isDestroyed() || !status.isAttachedToWindow()) return;
+                    status.setText(result);
+                    view.setEnabled(true);
+                });
+            });
+        });
+        diagnostics.addView(test);
+        diagnostics.addView(status);
+        appendCard(body, diagnostics, 0, 10);
         updateHealth();
     }
 

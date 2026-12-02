@@ -17,3 +17,9 @@ Aplikacja muzyczna na Androida. APK i odpowiadający mu kod źródłowy są dost
 - [Pobierz APK debug](downloads/Multi-Music-1.0-debug.apk)
 - [Kod źródłowy](downloads/Multi-Music-1.0-source.zip)
 - [Raport zmian i testów](downloads/Multi-Music-1.0-raport.md)
+
+## Gałąź diagnostyczna 1.4
+
+- [APK 1.4](downloads/Multi-Music-1.4-debug.apk)
+- [Analiza OpenDeezer i scenariusze testów](docs/opendeezer-audit.md)
+- [Projekt Android](README-Android.md)
