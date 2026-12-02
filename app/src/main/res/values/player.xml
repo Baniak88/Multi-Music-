@@ -1,0 +1,12 @@
+<resources>
+    <plurals name="track_count">
+        <item quantity="one">%d utwór</item>
+        <item quantity="few">%d utwory</item>
+        <item quantity="many">%d utworów</item>
+        <item quantity="other">Utwory · %d</item>
+    </plurals>
+    <style name="PlayerDialog" parent="android:style/Theme.Material.Dialog.Alert">
+        <item name="android:colorAccent">#F4CB7F</item>
+        <item name="android:colorBackground">#2D2638</item>
+    </style>
+</resources>
